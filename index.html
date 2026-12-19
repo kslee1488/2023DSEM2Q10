@@ -1,0 +1,1994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Vector Geometry — Interactive Solution (Q10)</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+    <!-- KaTeX for crisp LaTeX mathematical rendering -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+    <!-- Three.js r128 for interactive 3D geometry animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        /* Bilingual visibility toggle */
+        html[data-lang="en"] .lang-zh { display: none !important; }
+        html[data-lang="zh"] .lang-en { display: none !important; }
+
+        /* 3D Canvas container */
+        #canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 430px;
+            background: radial-gradient(circle at 30% 20%, #1e293b 0%, #0f172a 65%, #020617 100%);
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        @media (min-width: 1024px) {
+            #canvas-wrapper {
+                height: 520px;
+            }
+        }
+
+        #canvas-wrapper canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: grab;
+        }
+
+        #canvas-wrapper canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Floating 3D point labels projected onto 2D */
+        .point-label {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            transform: translate(-50%, -125%);
+            padding: 2px 7px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+            transition: opacity 0.2s ease;
+            z-index: 10;
+        }
+
+        /* Smooth KaTeX horizontal scroll on narrow mobile screens */
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 6px 2px;
+            margin: 0.65rem 0 !important;
+        }
+
+        /* Custom sleek range slider */
+        input[type="range"].math-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 8px;
+            border-radius: 9999px;
+            background: #cbd5e1;
+            outline: none;
+        }
+
+        input[type="range"].math-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #4f46e5;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].math-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+
+        input[type="range"].math-slider::-moz-range-thumb {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #4f46e5;
+            border: 3px solid #ffffff;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+            cursor: pointer;
+        }
+
+        /* Active solution card highlight */
+        .solution-card {
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+        }
+
+        .solution-card.active-card {
+            border-color: #6366f1;
+            box-shadow: 0 10px 28px -8px rgba(99, 102, 241, 0.22);
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased">
+
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center font-extrabold text-lg shadow-md">
+                    Q10
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                        <span class="lang-en">3D Vector Geometry &amp; Circle on a Plane</span>
+                        <span class="lang-zh">三維向量幾何與平面上的圓</span>
+                    </h1>
+                    <p class="text-xs text-slate-500 font-medium">
+                        <span class="lang-en">Interactive 3D Animations &amp; Step-by-Step LaTeX Solution</span>
+                        <span class="lang-zh">互動三維動畫與詳細 LaTeX 解題步驟</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Bilingual Toggle Button -->
+            <button id="lang-toggle-btn" type="button"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 active:scale-95 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+                </svg>
+                <span class="lang-en">切換至繁體中文</span>
+                <span class="lang-zh">Switch to English</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Original Problem Statement Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold uppercase tracking-wider">
+                    <span class="lang-en">Problem Statement (12 Marks)</span>
+                    <span class="lang-zh">題目內容（共 12 分）</span>
+                </span>
+                <span class="text-xs text-slate-400 font-medium">
+                    <span class="lang-en">Vectors &bull; Circle $C$ &bull; Plane $\Pi$</span>
+                    <span class="lang-zh">向量 &bull; 圓 $C$ &bull; 平面 $\Pi$</span>
+                </span>
+            </div>
+
+            <!-- English Problem -->
+            <div class="lang-en text-slate-800 text-sm sm:text-base leading-relaxed space-y-2.5">
+                <p>
+                    <strong>10.</strong> Let $O$ be the origin. The position vectors of $P$ and $Q$ are $-2\mathbf{i} - \mathbf{k}$ and $2\mathbf{i} - \mathbf{j} + \mathbf{k}$ respectively. Denote the circle passing through $O$, $P$ and $Q$ by $C$. Let $R$ be a point lying on $PQ$ such that $OR$ is perpendicular to $OQ$.
+                </p>
+                <ul class="space-y-1.5 pl-4 sm:pl-6">
+                    <li class="flex justify-between gap-4">
+                        <span><strong>(a)</strong> By considering the ratio of $PR$ to $RQ$, find $\overrightarrow{OR}$.</span>
+                        <span class="text-slate-500 text-xs sm:text-sm shrink-0">(3 marks)</span>
+                    </li>
+                    <li class="flex justify-between gap-4">
+                        <span><strong>(b)</strong> $OR$ produced meets $C$ at another point $S$. Find $\overrightarrow{OS}$.</span>
+                        <span class="text-slate-500 text-xs sm:text-sm shrink-0">(3 marks)</span>
+                    </li>
+                    <li>
+                        <div><strong>(c)</strong> Let $\Pi$ be the plane which contains $C$.</div>
+                        <ul class="pl-5 mt-1 space-y-1">
+                            <li><strong>(i)</strong> Find a non-zero vector which is perpendicular to $\Pi$.</li>
+                            <li class="flex justify-between gap-4">
+                                <span><strong>(ii)</strong> Let $G$ be the centre of $C$. Denote the projection of point $A(-6, -22, 2)$ on $\Pi$ by $B$. Describe the geometric relationship between $O$, $B$ and $G$. Explain your answer.</span>
+                                <span class="text-slate-500 text-xs sm:text-sm shrink-0 self-end">(6 marks)</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Traditional Chinese Problem -->
+            <div class="lang-zh text-slate-800 text-sm sm:text-base leading-relaxed space-y-2.5">
+                <p>
+                    <strong>10.</strong> 設 $O$ 為原點。$P$ 及 $Q$ 的位置向量分別為 $-2\mathbf{i} - \mathbf{k}$ 及 $2\mathbf{i} - \mathbf{j} + \mathbf{k}$。將通過 $O$、$P$ 及 $Q$ 的圓記為 $C$。設 $R$ 為 $PQ$ 上的一點，使得 $OR$ 垂直於 $OQ$。
+                </p>
+                <ul class="space-y-1.5 pl-4 sm:pl-6">
+                    <li class="flex justify-between gap-4">
+                        <span><strong>(a)</strong> 透過考慮 $PR$ 與 $RQ$ 之比，求 $\overrightarrow{OR}$。</span>
+                        <span class="text-slate-500 text-xs sm:text-sm shrink-0">（3 分）</span>
+                    </li>
+                    <li class="flex justify-between gap-4">
+                        <span><strong>(b)</strong> $OR$ 的延線與 $C$ 交於另一點 $S$。求 $\overrightarrow{OS}$。</span>
+                        <span class="text-slate-500 text-xs sm:text-sm shrink-0">（3 分）</span>
+                    </li>
+                    <li>
+                        <div><strong>(c)</strong> 設 $\Pi$ 為包含 $C$ 的平面。</div>
+                        <ul class="pl-5 mt-1 space-y-1">
+                            <li><strong>(i)</strong> 求一個垂直於 $\Pi$ 的非零向量。</li>
+                            <li class="flex justify-between gap-4">
+                                <span><strong>(ii)</strong> 設 $G$ 為 $C$ 的圓心。將點 $A(-6, -22, 2)$ 在 $\Pi$ 上的投影記為 $B$。描述 $O$、$B$ 與 $G$ 之間的幾何關係，並解釋你的答案。</span>
+                                <span class="text-slate-500 text-xs sm:text-sm shrink-0 self-end">（6 分）</span>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+        <!-- Two-Column Responsive Interactive Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT / TOP: Interactive 3D Geometry Canvas & Controls -->
+            <div class="lg:col-span-6 lg:sticky lg:top-20 space-y-4">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+
+                    <!-- Stage Selector Tabs -->
+                    <div class="p-3 bg-slate-50 border-b border-slate-200">
+                        <div class="flex flex-wrap gap-1.5" id="stage-tabs">
+                            <button data-stage="0" class="stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                                <span class="lang-en">Overview</span>
+                                <span class="lang-zh">全圖概覽</span>
+                            </button>
+                            <button data-stage="1" class="stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                                <span class="lang-en">Part (a)</span>
+                                <span class="lang-zh">(a) 部</span>
+                            </button>
+                            <button data-stage="2" class="stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                                <span class="lang-en">Part (b)</span>
+                                <span class="lang-zh">(b) 部</span>
+                            </button>
+                            <button data-stage="3" class="stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                                <span class="lang-en">Part (c)(i)</span>
+                                <span class="lang-zh">(c)(i) 部</span>
+                            </button>
+                            <button data-stage="4" class="stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer">
+                                <span class="lang-en">Part (c)(ii)</span>
+                                <span class="lang-zh">(c)(ii) 部</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3D Viewport Container -->
+                    <div id="canvas-wrapper">
+                        <!-- Floating HTML labels will be injected here -->
+                        <div id="labels-layer" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+                        <!-- Top-left Live Stage Badge -->
+                        <div class="absolute top-3 left-3 z-20 pointer-events-none">
+                            <div id="stage-badge" class="px-3 py-1.5 rounded-xl bg-slate-900/75 border border-white/15 backdrop-blur-md text-white text-xs font-semibold shadow-lg">
+                            </div>
+                        </div>
+
+                        <!-- Top-right Camera Presets -->
+                        <div class="absolute top-3 right-3 z-20 flex flex-col sm:flex-row gap-1.5">
+                            <button id="cam-3d" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-indigo-600 text-white border border-white/15 text-xs font-semibold backdrop-blur-md transition cursor-pointer">
+                                <span class="lang-en">3D View</span>
+                                <span class="lang-zh">3D 視角</span>
+                            </button>
+                            <button id="cam-plane" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-indigo-600 text-white border border-white/15 text-xs font-semibold backdrop-blur-md transition cursor-pointer">
+                                <span class="lang-en">Face $\Pi$</span>
+                                <span class="lang-zh">正視 $\Pi$</span>
+                            </button>
+                            <button id="cam-edge" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-900/80 hover:bg-indigo-600 text-white border border-white/15 text-xs font-semibold backdrop-blur-md transition cursor-pointer">
+                                <span class="lang-en">Edge $\Pi$</span>
+                                <span class="lang-zh">側視 $\Pi$</span>
+                            </button>
+                        </div>
+
+                        <!-- Bottom-right Zoom & Orbit hint -->
+                        <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
+                            <button id="zoom-out-btn" type="button" aria-label="Zoom out" class="w-8 h-8 rounded-lg bg-slate-900/80 hover:bg-indigo-600 text-white border border-white/15 font-bold flex items-center justify-center backdrop-blur-md cursor-pointer">&minus;</button>
+                            <button id="zoom-in-btn" type="button" aria-label="Zoom in" class="w-8 h-8 rounded-lg bg-slate-900/80 hover:bg-indigo-600 text-white border border-white/15 font-bold flex items-center justify-center backdrop-blur-md cursor-pointer">+</button>
+                        </div>
+
+                        <div class="absolute bottom-3 left-3 z-20 pointer-events-none hidden sm:block">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-900/60 text-slate-300 text-[11px] backdrop-blur-sm border border-white/10">
+                                <span class="lang-en">Drag to rotate &bull; Scroll / Pinch to zoom</span>
+                                <span class="lang-zh">拖曳旋轉視角 &bull; 滾輪／雙指縮放</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Stage Controls & Live Readout Panel -->
+                    <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+                        <!-- Play / Replay & Interactive Slider Row -->
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <button id="play-anim-btn" type="button"
+                                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                    <span class="lang-en">Play Animation</span>
+                                    <span class="lang-zh">播放動畫</span>
+                                </button>
+                                <button id="snap-exact-btn" type="button"
+                                    class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+                                    <span class="lang-en">Snap Exact</span>
+                                    <span class="lang-zh">跳至精確解</span>
+                                </button>
+                            </div>
+                            <div id="slider-readout-tag" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700"></div>
+                        </div>
+
+                        <!-- Slider Bar (context-sensitive per stage) -->
+                        <div id="slider-container" class="space-y-1.5">
+                            <div class="flex justify-between text-xs font-semibold text-slate-600">
+                                <span id="slider-label"></span>
+                                <span id="slider-val-text" class="font-mono text-indigo-700"></span>
+                            </div>
+                            <input id="stage-slider" type="range" min="0" max="1" step="0.001" value="0.4545" class="math-slider w-full">
+                        </div>
+
+                        <!-- Live Math Telemetry Box -->
+                        <div id="live-telemetry" class="rounded-xl bg-white border border-slate-200 p-3 text-xs sm:text-sm text-slate-700 shadow-inner">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Color Legend Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-sm">
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-slate-600">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span><span class="lang-en">$O, P, Q$ (Given)</span><span class="lang-zh">$O, P, Q$（已知點）</span></span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span><span class="lang-en">$R, S$ ($OR \perp OQ$)</span><span class="lang-zh">$R, S$（$OR \perp OQ$）</span></span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-sky-400 inline-block"></span><span class="lang-en">Circle $C$ &amp; Plane $\Pi$</span><span class="lang-zh">圓 $C$ 與平面 $\Pi$</span></span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span><span class="lang-en">Normal $\mathbf{n}$ &amp; $A \to B$</span><span class="lang-zh">法向量 $\mathbf{n}$ 與投影 $A \to B$</span></span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-violet-500 inline-block"></span><span class="lang-en">Centre $G$ &amp; Collinear $O$-$G$-$B$</span><span class="lang-zh">圓心 $G$ 與共線 $O$-$G$-$B$</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT / BOTTOM: Detailed Step-by-Step LaTeX Solutions -->
+            <div class="lg:col-span-6 space-y-5">
+
+                <!-- PART (a) SOLUTION -->
+                <article id="card-stage-1" class="solution-card bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-black">a</span>
+                            <span class="lang-en">Finding $\overrightarrow{OR}$ via Ratio $PR : RQ$</span>
+                            <span class="lang-zh">透過 $PR : RQ$ 求 $\overrightarrow{OR}$</span>
+                        </h2>
+                        <button type="button" onclick="selectStage(1, true)"
+                            class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                            <span class="lang-en">&#9654; Animate (a)</span>
+                            <span class="lang-zh">&#9654; 觀看 (a) 動畫</span>
+                        </button>
+                    </div>
+
+                    <!-- English Steps (a) -->
+                    <div class="lang-en text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p><strong>Step 1: Apply the section formula.</strong><br>
+                        Since $R$ lies on the line segment $PQ$, let $PR : RQ = k : 1$ (where $k \neq -1$). By the section formula:</p>
+                        $$\overrightarrow{OR} = \frac{1 \cdot \overrightarrow{OP} + k \cdot \overrightarrow{OQ}}{1 + k} = \frac{\overrightarrow{OP} + k\overrightarrow{OQ}}{1 + k}$$
+
+                        <p><strong>Step 2: Use the perpendicularity condition $OR \perp OQ$.</strong><br>
+                        Since $\overrightarrow{OR} \perp \overrightarrow{OQ}$, their dot product is zero:</p>
+                        $$\overrightarrow{OR} \cdot \overrightarrow{OQ} = 0 \implies \frac{\overrightarrow{OP} + k\overrightarrow{OQ}}{1 + k} \cdot \overrightarrow{OQ} = 0$$
+                        $$\overrightarrow{OP} \cdot \overrightarrow{OQ} + k\left|\overrightarrow{OQ}\right|^2 = 0$$
+
+                        <p><strong>Step 3: Compute the dot products and solve for $k$.</strong><br>
+                        Given $\overrightarrow{OP} = -2\mathbf{i} - \mathbf{k}$ and $\overrightarrow{OQ} = 2\mathbf{i} - \mathbf{j} + \mathbf{k}$:</p>
+                        $$\overrightarrow{OP} \cdot \overrightarrow{OQ} = (-2)(2) + (0)(-1) + (-1)(1) = -4 + 0 - 1 = -5$$
+                        $$\left|\overrightarrow{OQ}\right|^2 = 2^2 + (-1)^2 + 1^2 = 4 + 1 + 1 = 6$$
+                        $$-5 + 6k = 0 \implies k = \frac{5}{6} \quad (\text{i.e., } PR : RQ = 5 : 6)$$
+
+                        <p><strong>Step 4: Substitute $k = \frac{5}{6}$ to obtain $\overrightarrow{OR}$.</strong></p>
+                        $$\overrightarrow{OR} = \frac{6\overrightarrow{OP} + 5\overrightarrow{OQ}}{6 + 5} = \frac{6(-2\mathbf{i} - \mathbf{k}) + 5(2\mathbf{i} - \mathbf{j} + \mathbf{k})}{11}$$
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 font-semibold">
+                            $$\therefore \overrightarrow{OR} = -\frac{2}{11}\mathbf{i} - \frac{5}{11}\mathbf{j} - \frac{1}{11}\mathbf{k}$$
+                        </div>
+                    </div>
+
+                    <!-- Traditional Chinese Steps (a) -->
+                    <div class="lang-zh text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p><strong>步驟 1：運用分點公式。</strong><br>
+                        由於 $R$ 位於線段 $PQ$ 上，設 $PR : RQ = k : 1$（其中 $k \neq -1$）。由分點公式可得：</p>
+                        $$\overrightarrow{OR} = \frac{1 \cdot \overrightarrow{OP} + k \cdot \overrightarrow{OQ}}{1 + k} = \frac{\overrightarrow{OP} + k\overrightarrow{OQ}}{1 + k}$$
+
+                        <p><strong>步驟 2：利用垂直條件 $OR \perp OQ$。</strong><br>
+                        因為 $\overrightarrow{OR} \perp \overrightarrow{OQ}$，其點積（純量積）為零：</p>
+                        $$\overrightarrow{OR} \cdot \overrightarrow{OQ} = 0 \implies \frac{\overrightarrow{OP} + k\overrightarrow{OQ}}{1 + k} \cdot \overrightarrow{OQ} = 0$$
+                        $$\overrightarrow{OP} \cdot \overrightarrow{OQ} + k\left|\overrightarrow{OQ}\right|^2 = 0$$
+
+                        <p><strong>步驟 3：計算點積並解出 $k$。</strong><br>
+                        已知 $\overrightarrow{OP} = -2\mathbf{i} - \mathbf{k}$ 及 $\overrightarrow{OQ} = 2\mathbf{i} - \mathbf{j} + \mathbf{k}$：</p>
+                        $$\overrightarrow{OP} \cdot \overrightarrow{OQ} = (-2)(2) + (0)(-1) + (-1)(1) = -4 + 0 - 1 = -5$$
+                        $$\left|\overrightarrow{OQ}\right|^2 = 2^2 + (-1)^2 + 1^2 = 4 + 1 + 1 = 6$$
+                        $$-5 + 6k = 0 \implies k = \frac{5}{6} \quad (\text{即 } PR : RQ = 5 : 6)$$
+
+                        <p><strong>步驟 4：代入 $k = \frac{5}{6}$ 求 $\overrightarrow{OR}$。</strong></p>
+                        $$\overrightarrow{OR} = \frac{6\overrightarrow{OP} + 5\overrightarrow{OQ}}{6 + 5} = \frac{6(-2\mathbf{i} - \mathbf{k}) + 5(2\mathbf{i} - \mathbf{j} + \mathbf{k})}{11}$$
+                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 font-semibold">
+                            $$\therefore \overrightarrow{OR} = -\frac{2}{11}\mathbf{i} - \frac{5}{11}\mathbf{j} - \frac{1}{11}\mathbf{k}$$
+                        </div>
+                    </div>
+                </article>
+
+                <!-- PART (b) SOLUTION -->
+                <article id="card-stage-2" class="solution-card bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-sm font-black">b</span>
+                            <span class="lang-en">Finding $\overrightarrow{OS}$ via Circle Geometry</span>
+                            <span class="lang-zh">利用圓幾何性質求 $\overrightarrow{OS}$</span>
+                        </h2>
+                        <button type="button" onclick="selectStage(2, true)"
+                            class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                            <span class="lang-en">&#9654; Animate (b)</span>
+                            <span class="lang-zh">&#9654; 觀看 (b) 動畫</span>
+                        </button>
+                    </div>
+
+                    <!-- English Steps (b) -->
+                    <div class="lang-en text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p><strong>Step 1: Express $\overrightarrow{OS}$ in terms of a scalar parameter.</strong><br>
+                        Since $S$ lies on $OR$ produced, $\overrightarrow{OS} = t\,\overrightarrow{OR}$ for some scalar $t > 1$. For algebraic simplicity, let $m = \frac{t}{11}$ (so $m > \frac{1}{11}$):</p>
+                        $$\overrightarrow{OS} = m(-2\mathbf{i} - 5\mathbf{j} - \mathbf{k}) = -2m\mathbf{i} - 5m\mathbf{j} - m\mathbf{k}$$
+
+                        <p><strong>Step 2: Identify $SQ$ as a diameter of circle $C$.</strong><br>
+                        Since $OR \perp OQ$ and $O, R, S$ are collinear, we have $\angle SOQ = 90^\circ$. As $O, Q, S$ lie on circle $C$, by the <em>converse of angle in a semi-circle</em>, <strong>$SQ$ is a diameter of $C$</strong>.</p>
+
+                        <p><strong>Step 3: Deduce $\angle SPQ = 90^\circ$ and solve for $m$.</strong><br>
+                        Since $P$ also lies on $C$ and $SQ$ is a diameter, by <em>angle in a semi-circle</em>, $\angle SPQ = 90^\circ$, hence $\overrightarrow{PS} \cdot \overrightarrow{PQ} = 0$.</p>
+                        $$\overrightarrow{PS} = \overrightarrow{OS} - \overrightarrow{OP} = (-2m + 2)\mathbf{i} - 5m\mathbf{j} + (-m + 1)\mathbf{k}$$
+                        $$\overrightarrow{PQ} = \overrightarrow{OQ} - \overrightarrow{OP} = 4\mathbf{i} - \mathbf{j} + 2\mathbf{k}$$
+                        $$\overrightarrow{PS} \cdot \overrightarrow{PQ} = 4(-2m + 2) + (-1)(-5m) + 2(-m + 1) = 0$$
+                        $$-8m + 8 + 5m - 2m + 2 = 0 \implies -5m + 10 = 0 \implies m = 2$$
+
+                        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 font-semibold">
+                            $$\therefore \overrightarrow{OS} = -4\mathbf{i} - 10\mathbf{j} - 2\mathbf{k}$$
+                        </div>
+
+                        <details class="mt-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs sm:text-sm">
+                            <summary class="font-bold text-slate-700 cursor-pointer">Alternative Method: Intersecting Chords Theorem</summary>
+                            <div class="mt-2 space-y-1.5 text-slate-600">
+                                <p>Chords $OS$ and $PQ$ intersect at $R$, so $OR \cdot RS = PR \cdot RQ$:</p>
+                                $$OR = \frac{\sqrt{30}}{11}, \quad PR = \frac{5}{11}\sqrt{21}, \quad RQ = \frac{6}{11}\sqrt{21}$$
+                                $$RS = \frac{PR \cdot RQ}{OR} = \frac{21\sqrt{30}}{11} \implies OS = OR + RS = 22\,OR$$
+                                $$\overrightarrow{OS} = 22\overrightarrow{OR} = -4\mathbf{i} - 10\mathbf{j} - 2\mathbf{k}$$
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- Traditional Chinese Steps (b) -->
+                    <div class="lang-zh text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p><strong>步驟 1：以純量參數表示 $\overrightarrow{OS}$。</strong><br>
+                        由於 $S$ 位於 $OR$ 的延線上，存在純量 $t > 1$ 使得 $\overrightarrow{OS} = t\,\overrightarrow{OR}$。為方便運算，設 $m = \frac{t}{11}$（其中 $m > \frac{1}{11}$）：</p>
+                        $$\overrightarrow{OS} = m(-2\mathbf{i} - 5\mathbf{j} - \mathbf{k}) = -2m\mathbf{i} - 5m\mathbf{j} - m\mathbf{k}$$
+
+                        <p><strong>步驟 2：證明 $SQ$ 為圓 $C$ 的直徑。</strong><br>
+                        因 $OR \perp OQ$ 且 $O, R, S$ 共線，故 $\angle SOQ = 90^\circ$。由於 $O, Q, S$ 均位於圓 $C$ 上，由<em>半圓上的圓周角的逆定理</em>，<strong>$SQ$ 為圓 $C$ 的直徑</strong>。</p>
+
+                        <p><strong>步驟 3：推出 $\angle SPQ = 90^\circ$ 並求 $m$。</strong><br>
+                        由於 $P$ 亦在圓 $C$ 上而 $SQ$ 是直徑，由<em>半圓上的圓周角</em>，得 $\angle SPQ = 90^\circ$，故 $\overrightarrow{PS} \cdot \overrightarrow{PQ} = 0$。</p>
+                        $$\overrightarrow{PS} = \overrightarrow{OS} - \overrightarrow{OP} = (-2m + 2)\mathbf{i} - 5m\mathbf{j} + (-m + 1)\mathbf{k}$$
+                        $$\overrightarrow{PQ} = \overrightarrow{OQ} - \overrightarrow{OP} = 4\mathbf{i} - \mathbf{j} + 2\mathbf{k}$$
+                        $$\overrightarrow{PS} \cdot \overrightarrow{PQ} = 4(-2m + 2) + (-1)(-5m) + 2(-m + 1) = 0$$
+                        $$-8m + 8 + 5m - 2m + 2 = 0 \implies -5m + 10 = 0 \implies m = 2$$
+
+                        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 font-semibold">
+                            $$\therefore \overrightarrow{OS} = -4\mathbf{i} - 10\mathbf{j} - 2\mathbf{k}$$
+                        </div>
+
+                        <details class="mt-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs sm:text-sm">
+                            <summary class="font-bold text-slate-700 cursor-pointer">另解：相交弦定理（Intersecting Chords Theorem）</summary>
+                            <div class="mt-2 space-y-1.5 text-slate-600">
+                                <p>弦 $OS$ 與 $PQ$ 相交於 $R$，故 $OR \cdot RS = PR \cdot RQ$：</p>
+                                $$OR = \frac{\sqrt{30}}{11}, \quad PR = \frac{5}{11}\sqrt{21}, \quad RQ = \frac{6}{11}\sqrt{21}$$
+                                $$RS = \frac{PR \cdot RQ}{OR} = \frac{21\sqrt{30}}{11} \implies OS = OR + RS = 22\,OR$$
+                                $$\overrightarrow{OS} = 22\overrightarrow{OR} = -4\mathbf{i} - 10\mathbf{j} - 2\mathbf{k}$$
+                            </div>
+                        </details>
+                    </div>
+                </article>
+
+                <!-- PART (c)(i) SOLUTION -->
+                <article id="card-stage-3" class="solution-card bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-black">c(i)</span>
+                            <span class="lang-en">Normal Vector Perpendicular to Plane $\Pi$</span>
+                            <span class="lang-zh">求垂直於平面 $\Pi$ 的非零法向量</span>
+                        </h2>
+                        <button type="button" onclick="selectStage(3, true)"
+                            class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                            <span class="lang-en">&#9654; Animate (c)(i)</span>
+                            <span class="lang-zh">&#9654; 觀看 (c)(i) 動畫</span>
+                        </button>
+                    </div>
+
+                    <!-- English Steps (c)(i) -->
+                    <div class="lang-en text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p>Since $O, P, Q$ lie on circle $C$ which is contained in plane $\Pi$, both $\overrightarrow{OP}$ and $\overrightarrow{OQ}$ lie on $\Pi$. Therefore, their cross product gives a non-zero vector perpendicular to $\Pi$:</p>
+                        $$\mathbf{n} = \overrightarrow{OP} \times \overrightarrow{OQ} = \begin{vmatrix} \mathbf{i} & \mathbf{j} & \mathbf{k} \\ -2 & 0 & -1 \\ 2 & -1 & 1 \end{vmatrix}$$
+                        $$= \big((0)(1) - (-1)(-1)\big)\mathbf{i} - \big((-2)(1) - (-1)(2)\big)\mathbf{j} + \big((-2)(-1) - (0)(2)\big)\mathbf{k}$$
+                        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 font-semibold">
+                            $$\therefore \mathbf{n} = -\mathbf{i} + 2\mathbf{k} \quad (\text{or any non-zero multiple, e.g. } \mathbf{i} - 2\mathbf{k})$$
+                        </div>
+                    </div>
+
+                    <!-- Traditional Chinese Steps (c)(i) -->
+                    <div class="lang-zh text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p>由於 $O, P, Q$ 均位於平面 $\Pi$ 內的圓 $C$ 上，向量 $\overrightarrow{OP}$ 與 $\overrightarrow{OQ}$ 皆位於平面 $\Pi$ 上。因此，它們的叉積（向量積）即為垂直於 $\Pi$ 的非零法向量：</p>
+                        $$\mathbf{n} = \overrightarrow{OP} \times \overrightarrow{OQ} = \begin{vmatrix} \mathbf{i} & \mathbf{j} & \mathbf{k} \\ -2 & 0 & -1 \\ 2 & -1 & 1 \end{vmatrix}$$
+                        $$= \big((0)(1) - (-1)(-1)\big)\mathbf{i} - \big((-2)(1) - (-1)(2)\big)\mathbf{j} + \big((-2)(-1) - (0)(2)\big)\mathbf{k}$$
+                        <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 font-semibold">
+                            $$\therefore \mathbf{n} = -\mathbf{i} + 2\mathbf{k} \quad (\text{或任意非零倍數，如 } \mathbf{i} - 2\mathbf{k})$$
+                        </div>
+                    </div>
+                </article>
+
+                <!-- PART (c)(ii) SOLUTION -->
+                <article id="card-stage-4" class="solution-card bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-100">
+                        <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center text-xs font-black">c(ii)</span>
+                            <span class="lang-en">Centre $G$, Projection $B$, and Relationship of $O, B, G$</span>
+                            <span class="lang-zh">圓心 $G$、投影 $B$ 及 $O, B, G$ 的幾何關係</span>
+                        </h2>
+                        <button type="button" onclick="selectStage(4, true)"
+                            class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                            <span class="lang-en">&#9654; Animate (c)(ii)</span>
+                            <span class="lang-zh">&#9654; 觀看 (c)(ii) 動畫</span>
+                        </button>
+                    </div>
+
+                    <!-- English Steps (c)(ii) -->
+                    <div class="lang-en text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p><strong>Step 1: Find the centre $G$ of circle $C$.</strong><br>
+                        From (b), $SQ$ is a diameter of $C$. Thus the centre $G$ is the midpoint of $SQ$:</p>
+                        $$\overrightarrow{OG} = \frac{\overrightarrow{OS} + \overrightarrow{OQ}}{2} = \frac{(-4\mathbf{i} - 10\mathbf{j} - 2\mathbf{k}) + (2\mathbf{i} - \mathbf{j} + \mathbf{k})}{2} = -\mathbf{i} - \frac{11}{2}\mathbf{j} - \frac{1}{2}\mathbf{k}$$
+
+                        <p><strong>Step 2: Find the orthogonal projection $B$ of $A(-6, -22, 2)$ on $\Pi$.</strong><br>
+                        Since $O$ and $B$ lie on $\Pi$ and $AB \perp \Pi$, $\overrightarrow{BA}$ is the vector projection of $\overrightarrow{OA}$ onto the normal vector $\mathbf{n} = -\mathbf{i} + 2\mathbf{k}$:</p>
+                        $$\overrightarrow{BA} = \frac{\overrightarrow{OA} \cdot \mathbf{n}}{|\mathbf{n}|^2}\mathbf{n} = \frac{(-6)(-1) + (-22)(0) + (2)(2)}{(-1)^2 + 0^2 + 2^2}(-\mathbf{i} + 2\mathbf{k})$$
+                        $$= \frac{6 + 0 + 4}{5}(-\mathbf{i} + 2\mathbf{k}) = 2(-\mathbf{i} + 2\mathbf{k}) = -2\mathbf{i} + 4\mathbf{k}$$
+
+                        <p>Hence, the position vector of $B$ is:</p>
+                        $$\overrightarrow{OB} = \overrightarrow{OA} - \overrightarrow{BA} = (-6\mathbf{i} - 22\mathbf{j} + 2\mathbf{k}) - (-2\mathbf{i} + 4\mathbf{k}) = -4\mathbf{i} - 22\mathbf{j} - 2\mathbf{k}$$
+
+                        <p><strong>Step 3: Compare $\overrightarrow{OB}$ and $\overrightarrow{OG}$.</strong></p>
+                        $$\overrightarrow{OB} = -4\mathbf{i} - 22\mathbf{j} - 2\mathbf{k} = 4\left(-\mathbf{i} - \frac{11}{2}\mathbf{j} - \frac{1}{2}\mathbf{k}\right) = 4\overrightarrow{OG}$$
+
+                        <div class="p-4 rounded-xl bg-violet-50 border border-violet-200 text-violet-950 space-y-1">
+                            <p class="font-bold">Geometric Relationship:</p>
+                            <p>Since $\overrightarrow{OB} = 4\overrightarrow{OG}$, <strong>$O$, $G$ and $B$ are collinear</strong> (they lie on the same straight line). More precisely, $G$ lies between $O$ and $B$ with $OG : GB = 1 : 3$ (i.e., $OB = 4\,OG$).</p>
+                        </div>
+                    </div>
+
+                    <!-- Traditional Chinese Steps (c)(ii) -->
+                    <div class="lang-zh text-sm sm:text-base text-slate-700 space-y-3 leading-relaxed">
+                        <p><strong>步驟 1：求圓 $C$ 的圓心 $G$。</strong><br>
+                        由 (b) 部知 $SQ$ 為圓 $C$ 的直徑，故圓心 $G$ 為 $SQ$ 的中點：</p>
+                        $$\overrightarrow{OG} = \frac{\overrightarrow{OS} + \overrightarrow{OQ}}{2} = \frac{(-4\mathbf{i} - 10\mathbf{j} - 2\mathbf{k}) + (2\mathbf{i} - \mathbf{j} + \mathbf{k})}{2} = -\mathbf{i} - \frac{11}{2}\mathbf{j} - \frac{1}{2}\mathbf{k}$$
+
+                        <p><strong>步驟 2：求點 $A(-6, -22, 2)$ 在平面 $\Pi$ 上的投影 $B$。</strong><br>
+                        由於 $O$ 與 $B$ 均在 $\Pi$ 上且 $AB \perp \Pi$，$\overrightarrow{BA}$ 即為 $\overrightarrow{OA}$ 在法向量 $\mathbf{n} = -\mathbf{i} + 2\mathbf{k}$ 上的向量投影：</p>
+                        $$\overrightarrow{BA} = \frac{\overrightarrow{OA} \cdot \mathbf{n}}{|\mathbf{n}|^2}\mathbf{n} = \frac{(-6)(-1) + (-22)(0) + (2)(2)}{(-1)^2 + 0^2 + 2^2}(-\mathbf{i} + 2\mathbf{k})$$
+                        $$= \frac{6 + 0 + 4}{5}(-\mathbf{i} + 2\mathbf{k}) = 2(-\mathbf{i} + 2\mathbf{k}) = -2\mathbf{i} + 4\mathbf{k}$$
+
+                        <p>因此，$B$ 的位置向量為：</p>
+                        $$\overrightarrow{OB} = \overrightarrow{OA} - \overrightarrow{BA} = (-6\mathbf{i} - 22\mathbf{j} + 2\mathbf{k}) - (-2\mathbf{i} + 4\mathbf{k}) = -4\mathbf{i} - 22\mathbf{j} - 2\mathbf{k}$$
+
+                        <p><strong>步驟 3：比較 $\overrightarrow{OB}$ 與 $\overrightarrow{OG}$。</strong></p>
+                        $$\overrightarrow{OB} = -4\mathbf{i} - 22\mathbf{j} - 2\mathbf{k} = 4\left(-\mathbf{i} - \frac{11}{2}\mathbf{j} - \frac{1}{2}\mathbf{k}\right) = 4\overrightarrow{OG}$$
+
+                        <div class="p-4 rounded-xl bg-violet-50 border border-violet-200 text-violet-950 space-y-1">
+                            <p class="font-bold">幾何關係結論：</p>
+                            <p>由於 $\overrightarrow{OB} = 4\overrightarrow{OG}$，因此 <strong>$O$、$G$ 與 $B$ 共線</strong>（三點位於同一直線上）。更具體而言，$G$ 位於 $O$ 與 $B$ 之間，且 $OG : GB = 1 : 3$（即 $OB = 4\,OG$）。</p>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        /* =====================================================================
+           GLOBAL STATE & MATHEMATICAL CONSTANTS
+           ===================================================================== */
+        let currentLang = 'en';
+        let currentStage = 0; // 0: Overview, 1: (a), 2: (b), 3: (c)(i), 4: (c)(ii)
+        let sliderValue = 1.0;
+
+        // Animation playback state
+        let isAnimatingStage = false;
+        let animStartTime = 0;
+        let animDuration = 2600;
+        let animFrom = 0;
+        let animTo = 1;
+
+        // Exact mathematical coordinates in right-handed (x, y, z) math space
+        const M = {
+            O: new THREE.Vector3(0, 0, 0),
+            P: new THREE.Vector3(-2, 0, -1),
+            Q: new THREE.Vector3(2, -1, 1),
+            R: new THREE.Vector3(-2 / 11, -5 / 11, -1 / 11),
+            S: new THREE.Vector3(-4, -10, -2),
+            G: new THREE.Vector3(-1, -5.5, -0.5),
+            A: new THREE.Vector3(-6, -22, 2),
+            B: new THREE.Vector3(-4, -22, -2),
+            n: new THREE.Vector3(-1, 0, 2),
+            // Orthonormal basis vectors spanning plane Pi (x - 2z = 0)
+            e1: new THREE.Vector3(2 / Math.sqrt(5), 0, 1 / Math.sqrt(5)),
+            e2: new THREE.Vector3(0, 1, 0),
+            radius: Math.sqrt(31.5)
+        };
+
+        /**
+         * Right-handed isometry mapping Mathematical (x, y, z) -> Three.js (X, Y, Z)
+         * Maps z-axis straight UP (Y), preserving lengths, angles, and cross products:
+         * i=(1,0,0), j=(0,0,-1), k=(0,1,0) => i x j = k.
+         */
+        function to3D(v) {
+            return new THREE.Vector3(v.x, v.z, -v.y);
+        }
+
+        function to3DCoords(x, y, z) {
+            return new THREE.Vector3(x, z, -y);
+        }
+
+        /* =====================================================================
+           BILINGUAL UI TEXT DICTIONARY
+           ===================================================================== */
+        const I18N = {
+            en: {
+                stages: [
+                    { badge: 'Overview — Plane Π & Circle C', sliderLabel: 'Scene Assembly Progress', exactBtn: '' },
+                    { badge: 'Part (a) — Slide R on PQ until OR ⊥ OQ', sliderLabel: 'Ratio parameter t = PR / PQ', exactBtn: 'Snap t = 5/11' },
+                    { badge: 'Part (b) — Extend OR to Circle C at S', sliderLabel: 'Extension Factor m  (OS = m(-2, -5, -1))', exactBtn: 'Snap m = 2' },
+                    { badge: 'Part (c)(i) — Cross Product n = OP × OQ', sliderLabel: 'Normal Vector Growth', exactBtn: 'Full Normal' },
+                    { badge: 'Part (c)(ii) — Drop A → B & Collinear O-G-B', sliderLabel: 'Projection & Collinearity Progress', exactBtn: 'Complete View' }
+                ],
+                labels: {
+                    O: 'O(0, 0, 0)',
+                    P: 'P(-2, 0, -1)',
+                    Q: 'Q(2, -1, 1)',
+                    R: 'R',
+                    S: 'S(-4, -10, -2)',
+                    G: 'G(-1, -5.5, -0.5)',
+                    A: 'A(-6, -22, 2)',
+                    B: 'B(-4, -22, -2)',
+                    n: 'n = (-1, 0, 2)'
+                }
+            },
+            zh: {
+                stages: [
+                    { badge: '全圖概覽 — 平面 Π 與圓 C', sliderLabel: '場景構建進度', exactBtn: '' },
+                    { badge: '(a) 部 — 在 PQ 上移動 R 使 OR ⊥ OQ', sliderLabel: '比例參數 t = PR / PQ', exactBtn: '定位 t = 5/11' },
+                    { badge: '(b) 部 — 延長 OR 至圓 C 上一點 S', sliderLabel: '延伸倍率 m  (OS = m(-2, -5, -1))', exactBtn: '定位 m = 2' },
+                    { badge: '(c)(i) 部 — 叉積法向量 n = OP × OQ', sliderLabel: '法向量生成進度', exactBtn: '完整顯示' },
+                    { badge: '(c)(ii) 部 — 投影 A → B 與 O, G, B 共線', sliderLabel: '正交投影與共線動畫進度', exactBtn: '完整顯示' }
+                ],
+                labels: {
+                    O: '原點 O(0, 0, 0)',
+                    P: 'P(-2, 0, -1)',
+                    Q: 'Q(2, -1, 1)',
+                    R: 'R',
+                    S: 'S(-4, -10, -2)',
+                    G: '圓心 G(-1, -5.5, -0.5)',
+                    A: 'A(-6, -22, 2)',
+                    B: '投影 B(-4, -22, -2)',
+                    n: '法向量 n = (-1, 0, 2)'
+                }
+            }
+        };
+
+        /* =====================================================================
+           THREE.JS SCENE SETUP & CUSTOM ORBIT CONTROLLER
+           ===================================================================== */
+        let scene, camera, renderer;
+        let canvasWrapper, labelsLayer;
+
+        // Smooth camera spherical orbit controller around a target point
+        const camState = {
+            target: to3D(new THREE.Vector3(-1, -5.5, -0.5)),
+            desiredTarget: to3D(new THREE.Vector3(-1, -5.5, -0.5)),
+            spherical: new THREE.Spherical(20, 1.12, 0.72),
+            desiredSpherical: new THREE.Spherical(20, 1.12, 0.72),
+            isDragging: false,
+            prevX: 0,
+            prevY: 0,
+            pinchDist: 0
+        };
+
+        // Scene object groups & dynamic meshes
+        const objs = {};
+        const labelElements = {};
+
+        function createSphere(color, radius = 0.16) {
+            const geo = new THREE.SphereGeometry(radius, 24, 24);
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                emissive: color,
+                emissiveIntensity: 0.35,
+                roughness: 0.25,
+                metalness: 0.1
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        function createLine(p1, p2, color, dashed = false) {
+            const geo = new THREE.BufferGeometry().setFromPoints([to3D(p1), to3D(p2)]);
+            const mat = dashed
+                ? new THREE.LineDashedMaterial({ color: color, dashSize: 0.35, gapSize: 0.2, transparent: true, opacity: 0.9 })
+                : new THREE.LineBasicMaterial({ color: color, transparent: true, opacity: 0.95 });
+            const line = new THREE.Line(geo, mat);
+            if (dashed) line.computeLineDistances();
+            return line;
+        }
+
+        function updateLine(line, p1, p2, isDashed = false) {
+            const pos = line.geometry.attributes.position;
+            const a = to3D(p1);
+            const b = to3D(p2);
+            pos.setXYZ(0, a.x, a.y, a.z);
+            pos.setXYZ(1, b.x, b.y, b.z);
+            pos.needsUpdate = true;
+            if (isDashed) line.computeLineDistances();
+        }
+
+        function createArrow(originMath, dirMath, length, color) {
+            const dir3 = to3D(dirMath).normalize();
+            const arrow = new THREE.ArrowHelper(dir3, to3D(originMath), Math.max(length, 0.001), color, Math.min(0.45, length * 0.25), Math.min(0.24, length * 0.14));
+            const targetMath = originMath.clone().add(dirMath.clone().normalize().multiplyScalar(length));
+            arrow.userData = {
+                isCustomArrow: true,
+                origin3D: to3D(originMath),
+                target3D: to3D(targetMath),
+                colorHex: '#' + new THREE.Color(color).getHexString(),
+                lineWidth: color === 0x94a3b8 ? 1.5 : 2.6,
+                opacity: color === 0x94a3b8 ? 0.6 : 0.98
+            };
+            return arrow;
+        }
+
+        function updateArrow(arrow, originMath, targetMath) {
+            const diff = new THREE.Vector3().subVectors(targetMath, originMath);
+            const len = diff.length();
+            if (len < 0.001) {
+                arrow.visible = false;
+                return;
+            }
+            arrow.visible = true;
+            arrow.position.copy(to3D(originMath));
+            arrow.setDirection(to3D(diff).normalize());
+            const headLen = Math.min(0.55, Math.max(0.18, len * 0.12));
+            const headWid = headLen * 0.52;
+            arrow.setLength(len, headLen, headWid);
+            if (arrow.userData) {
+                arrow.userData.origin3D = to3D(originMath);
+                arrow.userData.target3D = to3D(targetMath);
+            }
+        }
+
+        /* =====================================================================
+           WEBGL DETECTION & SEAMLESS 2D CANVAS 3D-PROJECTION FALLBACK RENDERER
+           ===================================================================== */
+        function isWebGLAvailable() {
+            try {
+                const testCanvas = document.createElement('canvas');
+                const gl = testCanvas.getContext('webgl2') ||
+                           testCanvas.getContext('webgl') ||
+                           testCanvas.getContext('experimental-webgl');
+                if (!gl) return false;
+                const loseCtx = gl.getExtension('WEBGL_lose_context');
+                if (loseCtx) loseCtx.loseContext();
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        /**
+         * Drop-in fallback renderer using HTML5 2D Canvas + Three.js camera matrices.
+         * Renders planes, grids, dashed/solid lines, arrows, and shaded 3D spheres
+         * with near-plane clipping and painter's depth sorting when WebGL is unavailable.
+         */
+        class Canvas2DFallbackRenderer {
+            constructor() {
+                this.domElement = document.createElement('canvas');
+                this.ctx = this.domElement.getContext('2d');
+                this.pixelRatio = 1;
+                this.width = 600;
+                this.height = 460;
+            }
+
+            setPixelRatio(ratio) {
+                this.pixelRatio = ratio || 1;
+            }
+
+            setSize(w, h) {
+                this.width = Math.max(1, w);
+                this.height = Math.max(1, h);
+                this.domElement.width = Math.round(this.width * this.pixelRatio);
+                this.domElement.height = Math.round(this.height * this.pixelRatio);
+                this.domElement.style.width = `${this.width}px`;
+                this.domElement.style.height = `${this.height}px`;
+            }
+
+            render(sceneObj, cam) {
+                sceneObj.updateMatrixWorld(true);
+                cam.updateMatrixWorld(true);
+
+                const ctx = this.ctx;
+                const w = this.width;
+                const h = this.height;
+                const near = -0.15;
+                const fovScale = h / (2 * Math.tan((cam.fov * Math.PI) / 360));
+
+                ctx.setTransform(this.pixelRatio, 0, 0, this.pixelRatio, 0, 0);
+                ctx.clearRect(0, 0, w, h);
+
+                const camInv = cam.matrixWorldInverse;
+                const projMat = cam.projectionMatrix;
+                const drawList = [];
+
+                const camToScreen = (cPt) => {
+                    const ndc = cPt.clone().applyMatrix4(projMat);
+                    return {
+                        x: (ndc.x * 0.5 + 0.5) * w,
+                        y: (-ndc.y * 0.5 + 0.5) * h
+                    };
+                };
+
+                const clipSegment = (wA, wB) => {
+                    const cA = wA.clone().applyMatrix4(camInv);
+                    const cB = wB.clone().applyMatrix4(camInv);
+                    if (cA.z >= near && cB.z >= near) return null;
+                    if (cA.z >= near) {
+                        const t = (near - cA.z) / (cB.z - cA.z);
+                        cA.lerp(cB, t);
+                    } else if (cB.z >= near) {
+                        const t = (near - cB.z) / (cA.z - cB.z);
+                        cB.lerp(cA, t);
+                    }
+                    return {
+                        s1: camToScreen(cA),
+                        s2: camToScreen(cB),
+                        depth: (cA.z + cB.z) * 0.5
+                    };
+                };
+
+                const clipTriangle = (w1, w2, w3) => {
+                    const poly = [
+                        w1.clone().applyMatrix4(camInv),
+                        w2.clone().applyMatrix4(camInv),
+                        w3.clone().applyMatrix4(camInv)
+                    ];
+                    const out = [];
+                    for (let i = 0; i < poly.length; i++) {
+                        const a = poly[i];
+                        const b = poly[(i + 1) % poly.length];
+                        const aIn = a.z <= near;
+                        const bIn = b.z <= near;
+                        if (aIn && bIn) {
+                            out.push(b);
+                        } else if (aIn && !bIn) {
+                            const t = (near - a.z) / (b.z - a.z);
+                            out.push(new THREE.Vector3().lerpVectors(a, b, t));
+                        } else if (!aIn && bIn) {
+                            const t = (near - a.z) / (b.z - a.z);
+                            out.push(new THREE.Vector3().lerpVectors(a, b, t));
+                            out.push(b);
+                        }
+                    }
+                    if (out.length < 3) return null;
+                    let avgZ = 0;
+                    const pts = out.map(p => {
+                        avgZ += p.z;
+                        return camToScreen(p);
+                    });
+                    return { pts, depth: avgZ / out.length };
+                };
+
+                const walk = (node) => {
+                    if (!node.visible) return;
+
+                    // Custom arrow rendering (skip internal Three.js line/cone children)
+                    if (node.userData && node.userData.isCustomArrow) {
+                        const seg = clipSegment(node.userData.origin3D, node.userData.target3D);
+                        if (seg) {
+                            drawList.push({
+                                kind: 'arrow',
+                                s1: seg.s1,
+                                s2: seg.s2,
+                                depth: seg.depth + 0.05,
+                                color: node.userData.colorHex,
+                                lineWidth: node.userData.lineWidth || 2.5,
+                                opacity: node.userData.opacity !== undefined ? node.userData.opacity : 0.95
+                            });
+                        }
+                        return;
+                    }
+
+                    if (node.isMesh && node.geometry) {
+                        const mat = node.material;
+                        const colorHex = '#' + mat.color.getHexString();
+                        const opacity = mat.transparent ? mat.opacity : 1;
+
+                        if (node.geometry.type === 'SphereGeometry') {
+                            const wCenter = new THREE.Vector3().setFromMatrixPosition(node.matrixWorld);
+                            const cCenter = wCenter.clone().applyMatrix4(camInv);
+                            if (cCenter.z < near) {
+                                const sCenter = camToScreen(cCenter);
+                                const r3d = node.geometry.parameters.radius || 0.16;
+                                const rScreen = Math.max(3.5, Math.min(28, (r3d / (-cCenter.z)) * fovScale));
+                                drawList.push({
+                                    kind: 'sphere',
+                                    x: sCenter.x,
+                                    y: sCenter.y,
+                                    r: rScreen,
+                                    depth: cCenter.z + 0.25,
+                                    color: colorHex
+                                });
+                            }
+                        } else if (node.geometry.attributes && node.geometry.attributes.position) {
+                            const pos = node.geometry.attributes.position;
+                            const bias = (node.userData && node.userData.depthBias) || 0;
+                            for (let i = 0; i + 2 < pos.count; i += 3) {
+                                const v1 = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(node.matrixWorld);
+                                const v2 = new THREE.Vector3(pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)).applyMatrix4(node.matrixWorld);
+                                const v3 = new THREE.Vector3(pos.getX(i + 2), pos.getY(i + 2), pos.getZ(i + 2)).applyMatrix4(node.matrixWorld);
+                                const clipped = clipTriangle(v1, v2, v3);
+                                if (clipped) {
+                                    drawList.push({
+                                        kind: 'poly',
+                                        pts: clipped.pts,
+                                        depth: clipped.depth - bias,
+                                        color: colorHex,
+                                        opacity: opacity
+                                    });
+                                }
+                            }
+                        }
+                    } else if ((node.isLine || node.isLineSegments) && node.geometry && node.geometry.attributes && node.geometry.attributes.position) {
+                        const pos = node.geometry.attributes.position;
+                        const mat = node.material;
+                        const colorHex = '#' + mat.color.getHexString();
+                        const opacity = mat.transparent ? mat.opacity : 1;
+                        const dashed = !!mat.isLineDashedMaterial;
+                        const step = node.isLineSegments ? 2 : 1;
+                        const limit = node.isLineSegments ? pos.count - 1 : pos.count - 1;
+                        const lw = (node.userData && node.userData.lineWidth) || (node.isLineSegments ? 1.1 : 2.3);
+                        const bias = (node.userData && node.userData.depthBias) || 0;
+
+                        for (let i = 0; i < limit; i += step) {
+                            const v1 = new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(node.matrixWorld);
+                            const v2 = new THREE.Vector3(pos.getX(i + 1), pos.getY(i + 1), pos.getZ(i + 1)).applyMatrix4(node.matrixWorld);
+                            const seg = clipSegment(v1, v2);
+                            if (seg) {
+                                drawList.push({
+                                    kind: 'line',
+                                    s1: seg.s1,
+                                    s2: seg.s2,
+                                    depth: seg.depth - bias,
+                                    color: colorHex,
+                                    opacity: opacity,
+                                    dashed: dashed,
+                                    lineWidth: lw
+                                });
+                            }
+                        }
+                    }
+
+                    if (node.children && node.children.length > 0) {
+                        for (let i = 0; i < node.children.length; i++) {
+                            walk(node.children[i]);
+                        }
+                    }
+                };
+
+                walk(sceneObj);
+
+                // Painter's algorithm: farthest (most negative z) first
+                drawList.sort((a, b) => a.depth - b.depth);
+
+                for (let i = 0; i < drawList.length; i++) {
+                    const item = drawList[i];
+                    ctx.save();
+
+                    if (item.kind === 'poly') {
+                        ctx.globalAlpha = item.opacity;
+                        ctx.fillStyle = item.color;
+                        ctx.beginPath();
+                        ctx.moveTo(item.pts[0].x, item.pts[0].y);
+                        for (let j = 1; j < item.pts.length; j++) {
+                            ctx.lineTo(item.pts[j].x, item.pts[j].y);
+                        }
+                        ctx.closePath();
+                        ctx.fill();
+                    } else if (item.kind === 'line') {
+                        ctx.globalAlpha = item.opacity;
+                        ctx.strokeStyle = item.color;
+                        ctx.lineWidth = item.lineWidth;
+                        ctx.lineCap = 'round';
+                        if (item.dashed) ctx.setLineDash([6, 5]);
+                        ctx.beginPath();
+                        ctx.moveTo(item.s1.x, item.s1.y);
+                        ctx.lineTo(item.s2.x, item.s2.y);
+                        ctx.stroke();
+                    } else if (item.kind === 'arrow') {
+                        ctx.globalAlpha = item.opacity;
+                        ctx.strokeStyle = item.color;
+                        ctx.fillStyle = item.color;
+                        ctx.lineWidth = item.lineWidth;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(item.s1.x, item.s1.y);
+                        ctx.lineTo(item.s2.x, item.s2.y);
+                        ctx.stroke();
+
+                        const dx = item.s2.x - item.s1.x;
+                        const dy = item.s2.y - item.s1.y;
+                        const dist = Math.hypot(dx, dy);
+                        if (dist > 4) {
+                            const ux = dx / dist;
+                            const uy = dy / dist;
+                            const headLen = Math.min(13, Math.max(7, dist * 0.22));
+                            const headW = headLen * 0.45;
+                            const bx = item.s2.x - ux * headLen;
+                            const by = item.s2.y - uy * headLen;
+                            ctx.beginPath();
+                            ctx.moveTo(item.s2.x, item.s2.y);
+                            ctx.lineTo(bx - uy * headW, by + ux * headW);
+                            ctx.lineTo(bx + uy * headW, by - ux * headW);
+                            ctx.closePath();
+                            ctx.fill();
+                        }
+                    } else if (item.kind === 'sphere' && Number.isFinite(item.x) && Number.isFinite(item.y) && item.r > 0.5) {
+                        const grad = ctx.createRadialGradient(
+                            item.x - item.r * 0.32, item.y - item.r * 0.32, item.r * 0.1,
+                            item.x, item.y, item.r
+                        );
+                        grad.addColorStop(0, '#ffffff');
+                        grad.addColorStop(0.38, item.color);
+                        grad.addColorStop(1, '#0f172a');
+
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+                        ctx.lineWidth = 1;
+                        ctx.stroke();
+                    }
+
+                    ctx.restore();
+                }
+            }
+        }
+
+        /**
+         * Builds a crisp 3D right-angle L-marker at math vertex V along unit math vectors u, v
+         */
+        function createRightAngleMarker(color) {
+            const group = new THREE.Group();
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()
+            ]);
+            const lineMat = new THREE.LineBasicMaterial({ color: color });
+            const outline = new THREE.Line(lineGeo, lineMat);
+
+            const quadGeo = new THREE.BufferGeometry();
+            quadGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+            const quadMat = new THREE.MeshBasicMaterial({
+                color: color,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.28
+            });
+            const quad = new THREE.Mesh(quadGeo, quadMat);
+
+            group.add(outline);
+            group.add(quad);
+            group.userData = { outline, quad };
+            return group;
+        }
+
+        function updateRightAngleMarker(marker, vertexMath, dir1Math, dir2Math, size) {
+            const u = dir1Math.clone().normalize().multiplyScalar(size);
+            const v = dir2Math.clone().normalize().multiplyScalar(size);
+            const p0 = to3D(vertexMath);
+            const p1 = to3D(vertexMath.clone().add(u));
+            const p2 = to3D(vertexMath.clone().add(u).add(v));
+            const p3 = to3D(vertexMath.clone().add(v));
+
+            const lpos = marker.userData.outline.geometry.attributes.position;
+            lpos.setXYZ(0, p1.x, p1.y, p1.z);
+            lpos.setXYZ(1, p2.x, p2.y, p2.z);
+            lpos.setXYZ(2, p3.x, p3.y, p3.z);
+            lpos.needsUpdate = true;
+
+            const qpos = marker.userData.quad.geometry.attributes.position;
+            const verts = [p0, p1, p2, p0, p2, p3];
+            verts.forEach((pt, idx) => qpos.setXYZ(idx, pt.x, pt.y, pt.z));
+            qpos.needsUpdate = true;
+        }
+
+        function buildPlanePiMesh() {
+            const group = new THREE.Group();
+            // Center on Pi covering both Circle C and point B(-4, -22, -2)
+            const center = new THREE.Vector3(-2, -10.5, -1); // lies on x - 2z = 0
+            const halfU = 10.5;
+            const halfV = 15.0;
+
+            const corners = [
+                center.clone().addScaledVector(M.e1, -halfU).addScaledVector(M.e2, -halfV),
+                center.clone().addScaledVector(M.e1, halfU).addScaledVector(M.e2, -halfV),
+                center.clone().addScaledVector(M.e1, halfU).addScaledVector(M.e2, halfV),
+                center.clone().addScaledVector(M.e1, -halfU).addScaledVector(M.e2, halfV)
+            ].map(to3D);
+
+            const planeGeo = new THREE.BufferGeometry();
+            const triVerts = [
+                corners[0], corners[1], corners[2],
+                corners[0], corners[2], corners[3]
+            ];
+            const flat = [];
+            triVerts.forEach(p => flat.push(p.x, p.y, p.z));
+            planeGeo.setAttribute('position', new THREE.Float32BufferAttribute(flat, 3));
+            planeGeo.computeVertexNormals();
+
+            const planeMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                transparent: true,
+                opacity: 0.11,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const planeMesh = new THREE.Mesh(planeGeo, planeMat);
+            planeMesh.userData.depthBias = 4.0;
+            group.add(planeMesh);
+
+            // Subtle grid lines embedded directly in plane Pi
+            const gridPts = [];
+            for (let u = -10; u <= 10; u += 2.5) {
+                const a = to3D(center.clone().addScaledVector(M.e1, u).addScaledVector(M.e2, -halfV));
+                const b = to3D(center.clone().addScaledVector(M.e1, u).addScaledVector(M.e2, halfV));
+                gridPts.push(a, b);
+            }
+            for (let v = -15; v <= 15; v += 2.5) {
+                const a = to3D(center.clone().addScaledVector(M.e1, -halfU).addScaledVector(M.e2, v));
+                const b = to3D(center.clone().addScaledVector(M.e1, halfU).addScaledVector(M.e2, v));
+                gridPts.push(a, b);
+            }
+            const gridGeo = new THREE.BufferGeometry().setFromPoints(gridPts);
+            const gridMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16 });
+            const gridLines = new THREE.LineSegments(gridGeo, gridMat);
+            gridLines.userData.depthBias = 3.0;
+            group.add(gridLines);
+
+            // Glowing border of plane Pi
+            const borderGeo = new THREE.BufferGeometry().setFromPoints([
+                corners[0], corners[1], corners[2], corners[3], corners[0]
+            ]);
+            const borderMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.4 });
+            const borderLine = new THREE.Line(borderGeo, borderMat);
+            borderLine.userData.depthBias = 2.0;
+            borderLine.userData.lineWidth = 1.5;
+            group.add(borderLine);
+
+            return group;
+        }
+
+        function buildCircleC() {
+            const pts = [];
+            const segments = 128;
+            for (let i = 0; i <= segments; i++) {
+                const theta = (i / segments) * Math.PI * 2;
+                const p = M.G.clone()
+                    .addScaledVector(M.e1, M.radius * Math.cos(theta))
+                    .addScaledVector(M.e2, M.radius * Math.sin(theta));
+                pts.push(to3D(p));
+            }
+            const geo = new THREE.BufferGeometry().setFromPoints(pts);
+            const mat = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
+            const circleLine = new THREE.Line(geo, mat);
+            circleLine.userData.lineWidth = 2.8;
+            return circleLine;
+        }
+
+        function buildParallelogramOPQ() {
+            const pO = to3D(M.O);
+            const pP = to3D(M.P);
+            const pQ = to3D(M.Q);
+            const pPQ = to3D(M.P.clone().add(M.Q));
+            const geo = new THREE.BufferGeometry();
+            const verts = [pO, pP, pPQ, pO, pPQ, pQ];
+            const arr = [];
+            verts.forEach(p => arr.push(p.x, p.y, p.z));
+            geo.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3));
+            geo.computeVertexNormals();
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0xf43f5e,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            return new THREE.Mesh(geo, mat);
+        }
+
+        function buildCoordinateAxes() {
+            const g = new THREE.Group();
+            const len = 4.2;
+            g.add(createArrow(M.O, new THREE.Vector3(1, 0, 0), len, 0x94a3b8));
+            g.add(createArrow(M.O, new THREE.Vector3(0, 1, 0), len, 0x94a3b8));
+            g.add(createArrow(M.O, new THREE.Vector3(0, 0, 1), len, 0x94a3b8));
+            return g;
+        }
+
+        function createLabelElement(key, bgClass) {
+            const el = document.createElement('div');
+            el.className = `point-label ${bgClass}`;
+            labelsLayer.appendChild(el);
+            labelElements[key] = { el, mathPos: new THREE.Vector3(), visible: true };
+        }
+
+        function initThreeScene() {
+            canvasWrapper = document.getElementById('canvas-wrapper');
+            labelsLayer = document.getElementById('labels-layer');
+
+            scene = new THREE.Scene();
+
+            const w = canvasWrapper.clientWidth || 600;
+            const h = canvasWrapper.clientHeight || 460;
+            camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 250);
+
+            // Safely test WebGL before instantiating WebGLRenderer to prevent console errors
+            renderer = null;
+            if (isWebGLAvailable()) {
+                try {
+                    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                } catch (err) {
+                    renderer = null;
+                }
+            }
+            if (!renderer) {
+                renderer = new Canvas2DFallbackRenderer();
+            }
+
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(w, h);
+            canvasWrapper.insertBefore(renderer.domElement, labelsLayer);
+
+            // Lighting
+            scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(12, 20, 14);
+            scene.add(dirLight);
+
+            // Base Reference Geometry
+            objs.axes = buildCoordinateAxes();
+            scene.add(objs.axes);
+
+            objs.planePi = buildPlanePiMesh();
+            scene.add(objs.planePi);
+
+            objs.circleC = buildCircleC();
+            scene.add(objs.circleC);
+
+            // Key Points
+            objs.ptO = createSphere(0xfbbf24, 0.16); objs.ptO.position.copy(to3D(M.O)); scene.add(objs.ptO);
+            objs.ptP = createSphere(0xfbbf24, 0.16); objs.ptP.position.copy(to3D(M.P)); scene.add(objs.ptP);
+            objs.ptQ = createSphere(0xfbbf24, 0.16); objs.ptQ.position.copy(to3D(M.Q)); scene.add(objs.ptQ);
+            objs.ptR = createSphere(0x34d399, 0.16); objs.ptR.position.copy(to3D(M.R)); scene.add(objs.ptR);
+            objs.ptS = createSphere(0x34d399, 0.22); objs.ptS.position.copy(to3D(M.S)); scene.add(objs.ptS);
+            objs.ptG = createSphere(0xa78bfa, 0.24); objs.ptG.position.copy(to3D(M.G)); scene.add(objs.ptG);
+            objs.ptA = createSphere(0xfb7185, 0.28); objs.ptA.position.copy(to3D(M.A)); scene.add(objs.ptA);
+            objs.ptB = createSphere(0xc084fc, 0.28); objs.ptB.position.copy(to3D(M.B)); scene.add(objs.ptB);
+
+            // Dynamic moving dot for Stage (c)(ii) projection drop
+            objs.ptDrop = createSphere(0xfda4af, 0.24); scene.add(objs.ptDrop);
+
+            // Vectors & Segments
+            objs.vecOP = createArrow(M.O, M.P, M.P.length(), 0xfbbf24); scene.add(objs.vecOP);
+            objs.vecOQ = createArrow(M.O, M.Q, M.Q.length(), 0xfbbf24); scene.add(objs.vecOQ);
+            objs.segPQ = createLine(M.P, M.Q, 0xfef08a, false); scene.add(objs.segPQ);
+
+            // Dynamic OR vector (Stage a)
+            objs.vecOR = createArrow(M.O, M.R, M.R.length(), 0x34d399); scene.add(objs.vecOR);
+            objs.raROQ = createRightAngleMarker(0x34d399); scene.add(objs.raROQ);
+
+            // Dynamic OS ray, SQ diameter, PS chord (Stage b)
+            objs.vecOS = createArrow(M.O, M.S, M.S.length(), 0x34d399); scene.add(objs.vecOS);
+            objs.segSQ = createLine(M.S, M.Q, 0x38bdf8, false); scene.add(objs.segSQ);
+            objs.segPS = createLine(M.P, M.S, 0x93c5fd, true); scene.add(objs.segPS);
+            objs.raSPQ = createRightAngleMarker(0x38bdf8); scene.add(objs.raSPQ);
+
+            // Normal vector & parallelogram (Stage c-i)
+            objs.paraOPQ = buildParallelogramOPQ(); scene.add(objs.paraOPQ);
+            objs.vecN = createArrow(M.O, M.n, M.n.length(), 0xf43f5e); scene.add(objs.vecN);
+            objs.raNOP = createRightAngleMarker(0xf43f5e); scene.add(objs.raNOP);
+            objs.raNOQ = createRightAngleMarker(0xf43f5e); scene.add(objs.raNOQ);
+
+            // Projection A->B, Radii from G, Collinear O-G-B ray & 4 ticks (Stage c-ii)
+            objs.segAB = createLine(M.A, M.B, 0xf43f5e, true); scene.add(objs.segAB);
+            objs.vecOA = createLine(M.O, M.A, 0xfda4af, true); scene.add(objs.vecOA);
+            objs.raABPi = createRightAngleMarker(0xf43f5e); scene.add(objs.raABPi);
+            objs.vecOGB = createArrow(M.O, M.B, M.B.length(), 0xc084fc); scene.add(objs.vecOGB);
+
+            // 1G, 2G, 3G tick spheres to visually demonstrate OB = 4 OG (OG : GB = 1 : 3)
+            objs.tick2G = createSphere(0xe879f9, 0.16); objs.tick2G.position.copy(to3D(M.G.clone().multiplyScalar(2))); scene.add(objs.tick2G);
+            objs.tick3G = createSphere(0xe879f9, 0.16); objs.tick3G.position.copy(to3D(M.G.clone().multiplyScalar(3))); scene.add(objs.tick3G);
+
+            // Subtle radii GO, GP from center G
+            objs.radGO = createLine(M.G, M.O, 0xa78bfa, true); scene.add(objs.radGO);
+            objs.radGP = createLine(M.G, M.P, 0xa78bfa, true); scene.add(objs.radGP);
+
+            // Create 2D floating HTML labels
+            createLabelElement('O', 'bg-amber-500/90 text-slate-950');
+            createLabelElement('P', 'bg-amber-400/90 text-slate-950');
+            createLabelElement('Q', 'bg-amber-400/90 text-slate-950');
+            createLabelElement('R', 'bg-emerald-400/90 text-slate-950');
+            createLabelElement('S', 'bg-emerald-400/90 text-slate-950');
+            createLabelElement('G', 'bg-violet-500/95 text-white');
+            createLabelElement('A', 'bg-rose-500/95 text-white');
+            createLabelElement('B', 'bg-fuchsia-500/95 text-white');
+            createLabelElement('n', 'bg-rose-600/95 text-white');
+
+            // Axis tip labels
+            createLabelElement('axX', 'bg-slate-800/80 text-slate-200 border border-slate-600');
+            createLabelElement('axY', 'bg-slate-800/80 text-slate-200 border border-slate-600');
+            createLabelElement('axZ', 'bg-slate-800/80 text-slate-200 border border-slate-600');
+            labelElements.axX.el.textContent = 'x';
+            labelElements.axY.el.textContent = 'y';
+            labelElements.axZ.el.textContent = 'z';
+            labelElements.axX.mathPos.set(4.5, 0, 0);
+            labelElements.axY.mathPos.set(0, 4.5, 0);
+            labelElements.axZ.mathPos.set(0, 0, 4.5);
+
+            setupCanvasInteractions();
+            window.addEventListener('resize', handleResize);
+            handleResize();
+        }
+
+        function handleResize() {
+            if (!renderer || !canvasWrapper) return;
+            const w = canvasWrapper.clientWidth;
+            const h = canvasWrapper.clientHeight;
+            if (w === 0 || h === 0) return;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        }
+
+        function setupCanvasInteractions() {
+            const dom = renderer.domElement;
+
+            // Mouse Orbit
+            dom.addEventListener('mousedown', (e) => {
+                camState.isDragging = true;
+                camState.prevX = e.clientX;
+                camState.prevY = e.clientY;
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!camState.isDragging) return;
+                const dx = e.clientX - camState.prevX;
+                const dy = e.clientY - camState.prevY;
+                camState.prevX = e.clientX;
+                camState.prevY = e.clientY;
+                camState.desiredSpherical.theta -= dx * 0.008;
+                camState.desiredSpherical.phi = Math.max(0.08, Math.min(Math.PI - 0.08, camState.desiredSpherical.phi - dy * 0.008));
+            });
+
+            window.addEventListener('mouseup', () => { camState.isDragging = false; });
+
+            // Mouse Wheel Zoom
+            dom.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const factor = e.deltaY > 0 ? 1.1 : 0.91;
+                camState.desiredSpherical.radius = Math.max(3.5, Math.min(80, camState.desiredSpherical.radius * factor));
+            }, { passive: false });
+
+            // Touch Orbit & Pinch Zoom
+            dom.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    camState.isDragging = true;
+                    camState.prevX = e.touches[0].clientX;
+                    camState.prevY = e.touches[0].clientY;
+                } else if (e.touches.length === 2) {
+                    camState.isDragging = false;
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    camState.pinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: false });
+
+            dom.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 1 && camState.isDragging) {
+                    const dx = e.touches[0].clientX - camState.prevX;
+                    const dy = e.touches[0].clientY - camState.prevY;
+                    camState.prevX = e.touches[0].clientX;
+                    camState.prevY = e.touches[0].clientY;
+                    camState.desiredSpherical.theta -= dx * 0.009;
+                    camState.desiredSpherical.phi = Math.max(0.08, Math.min(Math.PI - 0.08, camState.desiredSpherical.phi - dy * 0.009));
+                } else if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const newDist = Math.hypot(dx, dy);
+                    if (camState.pinchDist > 0) {
+                        const scale = camState.pinchDist / newDist;
+                        camState.desiredSpherical.radius = Math.max(3.5, Math.min(80, camState.desiredSpherical.radius * scale));
+                    }
+                    camState.pinchDist = newDist;
+                }
+            }, { passive: false });
+
+            dom.addEventListener('touchend', () => {
+                camState.isDragging = false;
+                camState.pinchDist = 0;
+            });
+
+            // Zoom buttons
+            document.getElementById('zoom-in-btn').addEventListener('click', () => {
+                camState.desiredSpherical.radius = Math.max(3.5, camState.desiredSpherical.radius * 0.8);
+            });
+            document.getElementById('zoom-out-btn').addEventListener('click', () => {
+                camState.desiredSpherical.radius = Math.min(80, camState.desiredSpherical.radius * 1.25);
+            });
+
+            // Camera Presets
+            document.getElementById('cam-3d').addEventListener('click', () => setStageCamera(currentStage, '3d'));
+            document.getElementById('cam-plane').addEventListener('click', () => setStageCamera(currentStage, 'face'));
+            document.getElementById('cam-edge').addEventListener('click', () => setStageCamera(currentStage, 'edge'));
+        }
+
+        /**
+         * Positions camera smoothly for a stage and view preset ('3d', 'face', 'edge')
+         */
+        function setStageCamera(stage, preset = '3d') {
+            const stageTargets = [
+                new THREE.Vector3(-1.8, -8.5, -0.5), // 0: Overview
+                new THREE.Vector3(-0.1, -0.4, 0.0),  // 1: Part (a) tight focus on OPQ & R
+                new THREE.Vector3(-1.0, -5.5, -0.5), // 2: Part (b) full Circle C
+                new THREE.Vector3(-0.3, -0.5, 0.5),  // 3: Part (c)(i) normal n at O
+                new THREE.Vector3(-2.5, -11.5, 0.0)  // 4: Part (c)(ii) O, G, B, A
+            ];
+            const stageRadii = [30, 7.2, 18.5, 8.8, 35];
+
+            camState.desiredTarget.copy(to3D(stageTargets[stage]));
+            const radius = stageRadii[stage];
+
+            if (preset === 'face') {
+                // Exact normal vector direction n = (-1, 0, 2) -> Three (-1, 2, 0)
+                const dir = to3D(M.n).normalize().multiplyScalar(radius);
+                const sph = new THREE.Spherical().setFromVector3(dir);
+                camState.desiredSpherical.copy(sph);
+            } else if (preset === 'edge') {
+                // Exact direction in Pi perpendicular to OGB: n x OG = (11, -2.5, 5.5)
+                const edgeDir = to3D(new THREE.Vector3(11, -2.5, 5.5)).normalize().multiplyScalar(radius);
+                const sph = new THREE.Spherical().setFromVector3(edgeDir);
+                camState.desiredSpherical.copy(sph);
+            } else {
+                // Balanced 3D isometric-like perspective tailored per stage
+                const angles = [
+                    { phi: 1.05, theta: -0.65 },
+                    { phi: 1.08, theta: -0.55 },
+                    { phi: 0.72, theta: -1.15 },
+                    { phi: 1.08, theta: 0.58 },
+                    { phi: 1.15, theta: -0.45 }
+                ];
+                camState.desiredSpherical.set(radius, angles[stage].phi, angles[stage].theta);
+            }
+        }
+
+        /* =====================================================================
+           STAGE GEOMETRY & TELEMETRY UPDATES
+           ===================================================================== */
+        function selectStage(stage, autoPlay = false) {
+            currentStage = stage;
+            isAnimatingStage = false;
+
+            // Update stage tab button styling
+            document.querySelectorAll('.stage-btn').forEach(btn => {
+                const s = parseInt(btn.dataset.stage, 10);
+                if (s === stage) {
+                    btn.className = 'stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-indigo-600 text-white shadow-sm';
+                } else {
+                    btn.className = 'stage-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer bg-white hover:bg-indigo-50 text-slate-700 border border-slate-200';
+                }
+            });
+
+            // Highlight matching solution card
+            document.querySelectorAll('.solution-card').forEach(c => c.classList.remove('active-card'));
+            const activeCard = document.getElementById(`card-stage-${stage}`);
+            if (activeCard) activeCard.classList.add('active-card');
+
+            // Configure slider domain per stage
+            const slider = document.getElementById('stage-slider');
+            const snapBtn = document.getElementById('snap-exact-btn');
+
+            if (stage === 0) {
+                slider.min = 0; slider.max = 1; slider.step = 0.005;
+                sliderValue = 1;
+                snapBtn.classList.add('hidden');
+            } else if (stage === 1) {
+                slider.min = 0.02; slider.max = 0.98; slider.step = 0.001;
+                sliderValue = 5 / 11;
+                snapBtn.classList.remove('hidden');
+            } else if (stage === 2) {
+                slider.min = 1 / 11; slider.max = 2.4; slider.step = 0.005;
+                sliderValue = 2.0;
+                snapBtn.classList.remove('hidden');
+            } else if (stage === 3) {
+                slider.min = 0; slider.max = 1; slider.step = 0.005;
+                sliderValue = 1.0;
+                snapBtn.classList.remove('hidden');
+            } else if (stage === 4) {
+                slider.min = 0; slider.max = 1; slider.step = 0.005;
+                sliderValue = 1.0;
+                snapBtn.classList.remove('hidden');
+            }
+
+            slider.value = sliderValue;
+            setStageCamera(stage, '3d');
+            updateStageVisuals();
+
+            if (autoPlay) {
+                playCurrentStageAnimation();
+            }
+        }
+
+        function playCurrentStageAnimation() {
+            isAnimatingStage = true;
+            animStartTime = performance.now();
+            if (currentStage === 0) {
+                animFrom = 0; animTo = 1; animDuration = 2800;
+            } else if (currentStage === 1) {
+                animFrom = 0.05; animTo = 5 / 11; animDuration = 2400;
+            } else if (currentStage === 2) {
+                animFrom = 1 / 11; animTo = 2.0; animDuration = 2400;
+            } else if (currentStage === 3) {
+                animFrom = 0; animTo = 1; animDuration = 2000;
+            } else if (currentStage === 4) {
+                animFrom = 0; animTo = 1; animDuration = 3200;
+            }
+        }
+
+        function snapStageExact() {
+            isAnimatingStage = false;
+            if (currentStage === 1) sliderValue = 5 / 11;
+            else if (currentStage === 2) sliderValue = 2.0;
+            else sliderValue = 1.0;
+            document.getElementById('stage-slider').value = sliderValue;
+            updateStageVisuals();
+        }
+
+        function setLabelVisible(key, vis, mathPos = null, customText = null) {
+            const item = labelElements[key];
+            if (!item) return;
+            item.visible = vis;
+            if (mathPos) item.mathPos.copy(mathPos);
+            if (customText !== null) {
+                item.el.textContent = customText;
+            } else if (I18N[currentLang].labels[key]) {
+                item.el.textContent = I18N[currentLang].labels[key];
+            }
+        }
+
+        function updateStageVisuals() {
+            const langObj = I18N[currentLang];
+            const stInfo = langObj.stages[currentStage];
+            document.getElementById('stage-badge').textContent = stInfo.badge;
+            document.getElementById('slider-label').textContent = stInfo.sliderLabel;
+            const snapBtn = document.getElementById('snap-exact-btn');
+            if (stInfo.exactBtn) snapBtn.textContent = stInfo.exactBtn;
+
+            // Reset visibility of optional elements
+            const hideAllOptional = () => {
+                objs.ptR.visible = false; objs.vecOR.visible = false; objs.raROQ.visible = false;
+                objs.ptS.visible = false; objs.vecOS.visible = false; objs.segSQ.visible = false;
+                objs.segPS.visible = false; objs.raSPQ.visible = false;
+                objs.paraOPQ.visible = false; objs.vecN.visible = false; objs.raNOP.visible = false; objs.raNOQ.visible = false;
+                objs.ptG.visible = false; objs.ptA.visible = false; objs.ptB.visible = false; objs.ptDrop.visible = false;
+                objs.segAB.visible = false; objs.vecOA.visible = false; objs.raABPi.visible = false;
+                objs.vecOGB.visible = false; objs.tick2G.visible = false; objs.tick3G.visible = false;
+                objs.radGO.visible = false; objs.radGP.visible = false;
+                objs.circleC.visible = true; objs.planePi.visible = true;
+                ['R', 'S', 'G', 'A', 'B', 'n'].forEach(k => setLabelVisible(k, false));
+                setLabelVisible('O', true, M.O);
+                setLabelVisible('P', true, M.P);
+                setLabelVisible('Q', true, M.Q);
+                setLabelVisible('axX', true); setLabelVisible('axY', true); setLabelVisible('axZ', true);
+            };
+
+            hideAllOptional();
+            const telemetry = document.getElementById('live-telemetry');
+            const valText = document.getElementById('slider-val-text');
+            const tag = document.getElementById('slider-readout-tag');
+
+            if (currentStage === 0) {
+                // OVERVIEW: progressive assembly
+                const p = sliderValue;
+                valText.textContent = `${Math.round(p * 100)}%`;
+                tag.textContent = currentLang === 'en' ? 'Full 3D Model' : '完整三維模型';
+
+                objs.ptR.visible = p > 0.15;
+                objs.ptR.position.copy(to3D(M.R));
+                objs.vecOR.visible = p > 0.15;
+                updateArrow(objs.vecOR, M.O, M.R);
+                setLabelVisible('R', p > 0.15, M.R);
+
+                objs.ptS.visible = p > 0.35;
+                objs.ptS.position.copy(to3D(M.S));
+                objs.vecOS.visible = p > 0.35;
+                updateArrow(objs.vecOS, M.O, M.S);
+                objs.segSQ.visible = p > 0.35;
+                updateLine(objs.segSQ, M.S, M.Q, false);
+                setLabelVisible('S', p > 0.35, M.S);
+
+                objs.vecN.visible = p > 0.55;
+                updateArrow(objs.vecN, M.O, M.n.clone().multiplyScalar(1.6));
+                setLabelVisible('n', p > 0.55, M.n.clone().multiplyScalar(1.65));
+
+                objs.ptG.visible = p > 0.7;
+                setLabelVisible('G', p > 0.7, M.G);
+
+                objs.ptA.visible = p > 0.85;
+                objs.ptB.visible = p > 0.85;
+                objs.segAB.visible = p > 0.85;
+                updateLine(objs.segAB, M.A, M.B, true);
+                objs.vecOGB.visible = p > 0.85;
+                updateArrow(objs.vecOGB, M.O, M.B);
+                setLabelVisible('A', p > 0.85, M.A);
+                setLabelVisible('B', p > 0.85, M.B);
+
+                telemetry.innerHTML = currentLang === 'en'
+                    ? `<strong>Geometric Summary:</strong> Circle $C$ (radius $\\sqrt{31.5} \\approx 5.61$) lies in plane $\\Pi: x - 2z = 0$ with diameter $SQ$ and centre $G(-1, -5.5, -0.5)$. Point $A(-6,-22,2)$ projects onto $B(-4,-22,-2)$ with $\\overrightarrow{OB} = 4\\overrightarrow{OG}$.`
+                    : `<strong>幾何總覽：</strong>圓 $C$（半徑 $\\sqrt{31.5} \\approx 5.61$）位於平面 $\\Pi: x - 2z = 0$ 內，直徑為 $SQ$，圓心 $G(-1, -5.5, -0.5)$。點 $A(-6,-22,2)$ 的投影為 $B(-4,-22,-2)$，滿足 $\\overrightarrow{OB} = 4\\overrightarrow{OG}$。`;
+            }
+            else if (currentStage === 1) {
+                // PART (a): R slides along PQ with t = PR / PQ
+                const t = sliderValue;
+                const Rcur = M.P.clone().lerp(M.Q, t);
+                const dot = Rcur.dot(M.OQ ? M.OQ : M.Q);
+                const angleRad = Math.acos(Math.max(-1, Math.min(1, dot / (Rcur.length() * M.Q.length()))));
+                const angleDeg = (angleRad * 180) / Math.PI;
+                const isPerp = Math.abs(t - 5 / 11) < 0.008;
+
+                objs.circleC.visible = false; // focus cleanly on triangle OPQ
+                objs.ptR.visible = true;
+                objs.ptR.position.copy(to3D(Rcur));
+                objs.vecOR.visible = true;
+                updateArrow(objs.vecOR, M.O, Rcur);
+
+                // Right-angle marker pops up when perpendicular
+                objs.raROQ.visible = isPerp;
+                if (isPerp) {
+                    updateRightAngleMarker(objs.raROQ, M.O, Rcur, M.Q, 0.38);
+                }
+
+                const rLabel = isPerp
+                    ? (currentLang === 'en' ? 'R(-2/11, -5/11, -1/11) ✓' : 'R(-2/11, -5/11, -1/11) ✓')
+                    : `R(t=${t.toFixed(2)})`;
+                setLabelVisible('R', true, Rcur, rLabel);
+
+                const ratioK = t / (1 - t);
+                valText.textContent = isPerp ? 't = 5/11 (k = 5/6)' : `t = ${t.toFixed(3)} (k = ${ratioK.toFixed(2)})`;
+                tag.textContent = isPerp
+                    ? (currentLang === 'en' ? '✓ OR ⊥ OQ (90°)' : '✓ OR ⊥ OQ (90°)')
+                    : `∠ROQ = ${angleDeg.toFixed(1)}°`;
+                tag.className = isPerp
+                    ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-100 border border-emerald-300 text-emerald-800'
+                    : 'text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700';
+
+                telemetry.innerHTML = currentLang === 'en'
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>$\\overrightarrow{OR}(t) = (${Rcur.x.toFixed(2)},\\, ${Rcur.y.toFixed(2)},\\, ${Rcur.z.toFixed(2)})$</div>
+                        <div>$\\overrightarrow{OR} \\cdot \\overrightarrow{OQ} = $ <strong class="${isPerp ? 'text-emerald-600' : 'text-rose-600'}">${dot.toFixed(3)}</strong> &nbsp;|&nbsp; $\\angle ROQ = $ <strong>${angleDeg.toFixed(1)}°</strong></div>
+                       </div>`
+                    : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>$\\overrightarrow{OR}(t) = (${Rcur.x.toFixed(2)},\\, ${Rcur.y.toFixed(2)},\\, ${Rcur.z.toFixed(2)})$</div>
+                        <div>$\\overrightarrow{OR} \\cdot \\overrightarrow{OQ} = $ <strong class="${isPerp ? 'text-emerald-600' : 'text-rose-600'}">${dot.toFixed(3)}</strong> &nbsp;|&nbsp; $\\angle ROQ = $ <strong>${angleDeg.toFixed(1)}°</strong></div>
+                       </div>`;
+            }
+            else if (currentStage === 2) {
+                // PART (b): Extend ray OR along m * (-2, -5, -1) until it hits Circle C at m = 2
+                const m = sliderValue;
+                const Scur = new THREE.Vector3(-2 * m, -5 * m, -m);
+                const PS = Scur.clone().sub(M.P);
+                const PQ = M.Q.clone().sub(M.P);
+                const dotPSPQ = PS.dot(PQ);
+                const angSPQ = (Math.acos(Math.max(-1, Math.min(1, dotPSPQ / (PS.length() * PQ.length())))) * 180) / Math.PI;
+                const isExact = Math.abs(m - 2.0) < 0.03;
+
+                objs.ptR.visible = true; objs.ptR.position.copy(to3D(M.R));
+                setLabelVisible('R', true, M.R);
+
+                objs.ptS.visible = true; objs.ptS.position.copy(to3D(Scur));
+                objs.vecOS.visible = true; updateArrow(objs.vecOS, M.O, Scur);
+
+                objs.segSQ.visible = true; updateLine(objs.segSQ, Scur, M.Q, !isExact);
+                objs.segPS.visible = true; updateLine(objs.segPS, M.P, Scur, true);
+
+                // Always show right angle at O (angle SOQ = 90 deg)
+                objs.raROQ.visible = true;
+                updateRightAngleMarker(objs.raROQ, M.O, Scur, M.Q, 0.75);
+
+                // Show right angle at P (angle SPQ = 90 deg) when S lands on Circle C
+                objs.raSPQ.visible = isExact;
+                if (isExact) {
+                    updateRightAngleMarker(objs.raSPQ, M.P, PS, PQ, 0.8);
+                }
+
+                objs.ptG.visible = isExact;
+                setLabelVisible('G', isExact, M.G);
+                setLabelVisible('S', true, Scur, isExact ? langObj.labels.S : `S(m=${m.toFixed(2)})`);
+
+                valText.textContent = isExact ? 'm = 2  (OS = 22 OR)' : `m = ${m.toFixed(2)}`;
+                tag.textContent = isExact
+                    ? (currentLang === 'en' ? '✓ S ∈ C, ∠SPQ = 90°' : '✓ S 在圓 C 上，∠SPQ = 90°')
+                    : `∠SPQ = ${angSPQ.toFixed(1)}°`;
+                tag.className = isExact
+                    ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-100 border border-sky-300 text-sky-800'
+                    : 'text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700';
+
+                telemetry.innerHTML = currentLang === 'en'
+                    ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>$\\overrightarrow{OS} = (${Scur.x.toFixed(2)},\\, ${Scur.y.toFixed(2)},\\, ${Scur.z.toFixed(2)})$</div>
+                        <div>$\\overrightarrow{PS} \\cdot \\overrightarrow{PQ} = $ <strong class="${isExact ? 'text-sky-600' : 'text-rose-600'}">${dotPSPQ.toFixed(2)}</strong> &nbsp;|&nbsp; $\\angle SPQ = $ <strong>${angSPQ.toFixed(1)}°</strong></div>
+                       </div>`
+                    : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>$\\overrightarrow{OS} = (${Scur.x.toFixed(2)},\\, ${Scur.y.toFixed(2)},\\, ${Scur.z.toFixed(2)})$</div>
+                        <div>$\\overrightarrow{PS} \\cdot \\overrightarrow{PQ} = $ <strong class="${isExact ? 'text-sky-600' : 'text-rose-600'}">${dotPSPQ.toFixed(2)}</strong> &nbsp;|&nbsp; $\\angle SPQ = $ <strong>${angSPQ.toFixed(1)}°</strong></div>
+                       </div>`;
+            }
+            else if (currentStage === 3) {
+                // PART (c)(i): Cross product normal vector n = OP x OQ
+                const p = sliderValue;
+                objs.circleC.visible = true;
+                objs.paraOPQ.visible = p > 0.05;
+                objs.paraOPQ.material.opacity = 0.28 * Math.min(1, p * 1.5);
+
+                const nLenFactor = Math.max(0.01, p);
+                const nTip = M.n.clone().multiplyScalar(nLenFactor);
+                objs.vecN.visible = p > 0.03;
+                updateArrow(objs.vecN, M.O, nTip);
+
+                objs.raNOP.visible = p > 0.45;
+                objs.raNOQ.visible = p > 0.45;
+                if (p > 0.45) {
+                    updateRightAngleMarker(objs.raNOP, M.O, M.n, M.P, 0.48);
+                    updateRightAngleMarker(objs.raNOQ, M.O, M.n, M.Q, 0.48);
+                }
+
+                setLabelVisible('n', p > 0.25, nTip.clone().addScaledVector(M.n, 0.12));
+
+                valText.textContent = `${Math.round(p * 100)}%`;
+                tag.textContent = 'n ⊥ OP, n ⊥ OQ';
+                tag.className = 'text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-100 border border-rose-300 text-rose-800';
+
+                telemetry.innerHTML = currentLang === 'en'
+                    ? `$\\mathbf{n} = \\overrightarrow{OP} \\times \\overrightarrow{OQ} = -\\mathbf{i} + 2\\mathbf{k}$. &nbsp; Verify: $\\mathbf{n} \\cdot \\overrightarrow{OP} = 0$, $\\mathbf{n} \\cdot \\overrightarrow{OQ} = 0$. (Try clicking <strong>Edge $\\Pi$</strong> above!)`
+                    : `$\\mathbf{n} = \\overrightarrow{OP} \\times \\overrightarrow{OQ} = -\\mathbf{i} + 2\\mathbf{k}$。驗算：$\\mathbf{n} \\cdot \\overrightarrow{OP} = 0$，$\\mathbf{n} \\cdot \\overrightarrow{OQ} = 0$。（點擊上方<strong>「側視 $\\Pi$」</strong>可清楚看到垂直效果！）`;
+            }
+            else if (currentStage === 4) {
+                // PART (c)(ii): Centre G, Drop A -> B, Collinear ray O -> G -> B (1:3)
+                const p = sliderValue;
+
+                // Phase 1 (0 -> 0.35): Show diameter SQ & Centre G
+                objs.ptS.visible = true; objs.ptS.position.copy(to3D(M.S));
+                objs.segSQ.visible = true; updateLine(objs.segSQ, M.S, M.Q, false);
+                objs.ptG.visible = true;
+                objs.radGO.visible = true; objs.radGP.visible = true;
+                setLabelVisible('S', true, M.S);
+                setLabelVisible('G', true, M.G);
+
+                // Phase 2 (0.2 -> 0.65): Drop projection from A to B along normal n
+                const dropT = Math.max(0, Math.min(1, (p - 0.15) / 0.45));
+                objs.ptA.visible = true;
+                setLabelVisible('A', true, M.A);
+                objs.vecOA.visible = true; updateLine(objs.vecOA, M.O, M.A, true);
+
+                const curDrop = M.A.clone().lerp(M.B, dropT);
+                objs.ptDrop.visible = dropT > 0 && dropT < 1;
+                objs.ptDrop.position.copy(to3D(curDrop));
+
+                objs.segAB.visible = dropT > 0.01;
+                updateLine(objs.segAB, M.A, curDrop, true);
+
+                const reachedB = dropT >= 0.99;
+                objs.ptB.visible = reachedB;
+                setLabelVisible('B', reachedB, M.B);
+
+                objs.raABPi.visible = reachedB;
+                if (reachedB) {
+                    updateRightAngleMarker(objs.raABPi, M.B, M.A.clone().sub(M.B), M.O.clone().sub(M.B), 1.3);
+                }
+
+                // Phase 3 (0.6 -> 1.0): Extend collinear ray O -> G -> 2G -> 3G -> B (4G)
+                const rayT = Math.max(0, Math.min(1, (p - 0.6) / 0.4));
+                if (rayT > 0.02) {
+                    const rayEnd = M.O.clone().lerp(M.B, rayT);
+                    objs.vecOGB.visible = true;
+                    updateArrow(objs.vecOGB, M.O, rayEnd);
+                    objs.tick2G.visible = rayT >= 0.5;
+                    objs.tick3G.visible = rayT >= 0.75;
+                }
+
+                valText.textContent = `${Math.round(p * 100)}%`;
+                tag.textContent = rayT >= 0.98
+                    ? (currentLang === 'en' ? '✓ Collinear: OB = 4 OG' : '✓ 三點共線：OB = 4 OG')
+                    : (currentLang === 'en' ? 'Projecting A → B...' : '正交投影 A → B...');
+                tag.className = rayT >= 0.98
+                    ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-violet-100 border border-violet-300 text-violet-800'
+                    : 'text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700';
+
+                telemetry.innerHTML = currentLang === 'en'
+                    ? `$\\overrightarrow{OG} = (-1, -5.5, -0.5)$, $\\overrightarrow{OB} = (-4, -22, -2) = 4\\overrightarrow{OG}$. &nbsp; Try <strong>Face $\\Pi$</strong> (see collinearity $O$-$G$-$B$) &amp; <strong>Edge $\\Pi$</strong> (see $AB \\perp \\Pi$)!`
+                    : `$\\overrightarrow{OG} = (-1, -5.5, -0.5)$，$\\overrightarrow{OB} = (-4, -22, -2) = 4\\overrightarrow{OG}$。可切換<strong>「正視 $\\Pi$」</strong>查看 $O$-$G$-$B$ 共線，或<strong>「側視 $\\Pi$」</strong>查看 $AB \\perp \\Pi$！`;
+            }
+
+            // Render any LaTeX freshly injected into telemetry box
+            renderMathIn(telemetry);
+        }
+
+        /* =====================================================================
+           MAIN RENDER & ANIMATION LOOP
+           ===================================================================== */
+        function updateProjectedLabels() {
+            const w = canvasWrapper.clientWidth;
+            const h = canvasWrapper.clientHeight;
+            const tempV = new THREE.Vector3();
+
+            Object.keys(labelElements).forEach(key => {
+                const item = labelElements[key];
+                if (!item.visible) {
+                    item.el.style.opacity = '0';
+                    return;
+                }
+                tempV.copy(to3D(item.mathPos));
+                tempV.project(camera);
+
+                if (tempV.z > 1 || tempV.x < -1.15 || tempV.x > 1.15 || tempV.y < -1.15 || tempV.y > 1.15) {
+                    item.el.style.opacity = '0';
+                    return;
+                }
+
+                const x = (tempV.x * 0.5 + 0.5) * w;
+                const y = (-tempV.y * 0.5 + 0.5) * h;
+                item.el.style.opacity = '1';
+                item.el.style.left = `${x}px`;
+                item.el.style.top = `${y}px`;
+            });
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+
+            try {
+                // Smoothly interpolate camera target & spherical coordinates
+                const damp = 0.09;
+                camState.target.lerp(camState.desiredTarget, damp);
+                camState.spherical.radius += (camState.desiredSpherical.radius - camState.spherical.radius) * damp;
+                camState.spherical.phi += (camState.desiredSpherical.phi - camState.spherical.phi) * damp;
+                camState.spherical.theta += (camState.desiredSpherical.theta - camState.spherical.theta) * damp;
+
+                const offset = new THREE.Vector3().setFromSpherical(camState.spherical);
+                camera.position.copy(camState.target).add(offset);
+                camera.lookAt(camState.target);
+
+                // Drive stage animation if active
+                if (isAnimatingStage) {
+                    const elapsed = now - animStartTime;
+                    const rawT = Math.min(1, elapsed / animDuration);
+                    // Smooth easeInOutCubic
+                    const eased = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+                    sliderValue = animFrom + (animTo - animFrom) * eased;
+                    document.getElementById('stage-slider').value = sliderValue;
+                    updateStageVisuals();
+                    if (rawT >= 1) {
+                        isAnimatingStage = false;
+                    }
+                }
+
+                renderer.render(scene, camera);
+                updateProjectedLabels();
+            } catch (err) {
+                console.error('Render loop error:', err);
+            }
+        }
+
+        /* =====================================================================
+           KATEX RENDERING & LANGUAGE TOGGLE
+           ===================================================================== */
+        function renderMathIn(el) {
+            if (typeof renderMathInElement === 'function' && el) {
+                try {
+                    renderMathInElement(el, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false },
+                            { left: '\\(', right: '\\)', display: false },
+                            { left: '\\[', right: '\\]', display: true }
+                        ],
+                        throwOnError: false
+                    });
+                } catch (err) {
+                    console.warn('KaTeX render warning:', err);
+                }
+            }
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'zh' : 'en';
+            document.documentElement.setAttribute('data-lang', currentLang);
+            updateStageVisuals();
+        }
+
+        /* =====================================================================
+           BOOTSTRAP ON WINDOW LOAD
+           ===================================================================== */
+        window.onload = function () {
+            try {
+                // Default language English
+                document.documentElement.setAttribute('data-lang', 'en');
+
+                // Render all LaTeX expressions across both English & Chinese blocks once
+                renderMathIn(document.body);
+
+                // Bind bilingual toggle immediately so UI controls always remain interactive
+                document.getElementById('lang-toggle-btn').addEventListener('click', toggleLanguage);
+
+                // Initialize 3D scene (uses WebGL when supported, Canvas 2D 3D-projection fallback otherwise)
+                initThreeScene();
+
+                // Bind stage & animation controls
+                document.querySelectorAll('.stage-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        selectStage(parseInt(btn.dataset.stage, 10), false);
+                    });
+                });
+
+                document.getElementById('play-anim-btn').addEventListener('click', playCurrentStageAnimation);
+                document.getElementById('snap-exact-btn').addEventListener('click', snapStageExact);
+
+                document.getElementById('stage-slider').addEventListener('input', (e) => {
+                    isAnimatingStage = false;
+                    sliderValue = parseFloat(e.target.value);
+                    updateStageVisuals();
+                });
+
+                // Start on Part (a) or Overview? Overview shows everything nicely, then user can step through (a)->(c)(ii)
+                selectStage(0, false);
+
+                // Kick off animation loop
+                animate(performance.now());
+            } catch (err) {
+                console.error('Initialization error:', err);
+            }
+        };
+    </script>
+</body>
+</html>
